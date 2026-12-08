@@ -15,7 +15,7 @@ pub struct IngestClient {
 impl IngestClient {
     pub fn new(base_url: impl Into<String>, api_key: impl Into<String>) -> Result<Self> {
         let http = Client::builder()
-            .user_agent("adaptive-french-tutor-cli/0.1")
+            .user_agent("language-learning-cli/0.1")
             .build()
             .context("failed to construct reqwest client")?;
         Ok(Self {

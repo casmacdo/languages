@@ -467,7 +467,7 @@ fn render_authorize_html(
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light only" />
 <meta name="theme-color" content="#f8fafc" />
-<title>Authorize Adaptive French Tutor</title>
+<title>Authorize Language Learning</title>
 <style>
   :root {{ color-scheme: light; }}
   body {{ font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; display: grid; place-items: center; min-height: 100vh; margin: 0; }}
@@ -480,7 +480,7 @@ fn render_authorize_html(
 </head>
 <body>
   <form method="POST" action="/oauth/authorize">
-    <h1>Adaptive French Tutor</h1>
+    <h1>Language Learning</h1>
     <p>Authorize <strong>{client_label}</strong> to access your French learning MCP tools.</p>
     <input type="hidden" name="client_id" value="{}" />
     <input type="hidden" name="redirect_uri" value="{}" />

@@ -17,7 +17,7 @@ use tutor_core::planner::{build_daily_plan, PlannerInput};
 #[derive(Parser, Debug)]
 #[command(
     name = "french-cli",
-    about = "Local compute & ingest CLI for Adaptive French Tutor"
+    about = "Local compute & ingest CLI for Language Learning"
 )]
 struct Cli {
     /// Base URL of the Cloudflare Worker

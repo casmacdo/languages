@@ -128,7 +128,7 @@ pub async fn handle_mcp_post(mut req: Request, ctx: RouteContext<()>) -> Result<
                         "tools": { "listChanged": false }
                     },
                     "serverInfo": {
-                        "name": "adaptive-french-tutor",
+                        "name": "language-learning",
                         "version": "0.1.0"
                     }
                 }),
@@ -169,7 +169,7 @@ fn tool_definitions() -> Value {
     json!([
         {
             "name": "get_daily_plan",
-            "description": "Retrieve today's budgeted adaptive French study plan (60% due reviews, 20% weak spots, 20% frontier i+1, matched podcast clips) and tutor instructions.",
+            "description": "Retrieve today's budgeted adaptive French study plan (60% due reviews, 20% weak spots, 20% frontier i+1, matched podcast clips) and session instructions.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -181,7 +181,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "start_session",
-            "description": "Start a new tracked French tutoring session and return its session_id.",
+            "description": "Start a new tracked French study session and return its session_id.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

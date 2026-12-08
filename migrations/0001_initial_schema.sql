@@ -1,4 +1,4 @@
--- Adaptive French Tutor initial D1 schema
+-- Language Learning initial D1 schema
 
 CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY,

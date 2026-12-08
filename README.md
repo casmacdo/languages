@@ -1,4 +1,4 @@
-# Adaptive French Tutor ($0/mo Optimal Architecture)
+# Language Learning ($0/mo Optimal Architecture)
 
 Single-user adaptive French (`fr-QC` / standard French) learning system built for **$0/month cloud cost** on Cloudflare Free Tier (Workers, D1, R2, Static Assets) with a pure-Rust shared contract core, a stateless local WhisperX + spaCy sidecar, and a native Rust CLI.
 
@@ -24,7 +24,7 @@ Single-user adaptive French (`fr-QC` / standard French) learning system built fo
 1. Copy `.dev.vars.example` to `.dev.vars` and set strong local values for `USER_PASSPHRASE`, `TOKEN_SIGNING_SECRET`, and `INGEST_API_KEY`.
 2. Apply D1 migrations locally:
    ```bash
-   wrangler d1 migrations apply french-tutor-db --local
+   wrangler d1 migrations apply language-learning-db --local
    ```
 3. Start the local Worker:
    ```bash
@@ -44,21 +44,23 @@ Single-user adaptive French (`fr-QC` / standard French) learning system built fo
 
 ## Production Deployment (Cloudflare Free Tier)
 
-1. Create D1 database and R2 bucket, then update `database_id` in `wrangler.toml`:
+1. Create D1 database and R2 bucket, then copy `wrangler.toml` to gitignored `wrangler.local.toml` and set the real `database_id` there:
    ```bash
-   wrangler d1 create french-tutor-db
-   wrangler r2 bucket create french-tutor-clips
-   wrangler d1 migrations apply french-tutor-db --remote
+   wrangler d1 create language-learning-db
+   wrangler r2 bucket create language-learning-clips
+   cp wrangler.toml wrangler.local.toml
+   # Edit wrangler.local.toml with the real database_id from `wrangler d1 create`
+   wrangler d1 migrations apply language-learning-db --remote -c wrangler.local.toml
    ```
-2. Set Worker secrets (never commit secrets):
+2. Deploy the Worker and static assets:
    ```bash
-   wrangler secret put USER_PASSPHRASE
-   wrangler secret put TOKEN_SIGNING_SECRET
-   wrangler secret put INGEST_API_KEY
+   wrangler deploy -c wrangler.local.toml
    ```
-3. Deploy the Worker and static assets:
+3. Set Worker secrets (never commit secrets):
    ```bash
-   wrangler deploy
+   wrangler secret put USER_PASSPHRASE -c wrangler.local.toml
+   wrangler secret put TOKEN_SIGNING_SECRET -c wrangler.local.toml
+   wrangler secret put INGEST_API_KEY -c wrangler.local.toml
    ```
 
 ## Remote MCP Client Setup (OAuth 2.1 + PKCE)
@@ -83,19 +85,19 @@ cargo build --release -p french-cli
 `french-sync.service`:
 ```ini
 [Unit]
-Description=Adaptive French Tutor RSS Sync & Plan Staging
+Description=Language Learning RSS Sync & Plan Staging
 
 [Service]
 Type=oneshot
 WorkingDirectory=/path/to/language-learning
-EnvironmentFile=%h/.config/french-tutor.env
+EnvironmentFile=%h/.config/language-learning/secrets.env
 ExecStart=/path/to/language-learning/target/release/french-cli sync --max-episodes 2
 ```
 
 `french-sync.timer`:
 ```ini
 [Unit]
-Description=Run Adaptive French Tutor sync daily
+Description=Run Language Learning sync daily
 
 [Timer]
 OnCalendar=*-*-* 06:30:00
@@ -111,15 +113,15 @@ Enable with `systemctl --user enable --now french-sync.timer`.
 
 ```cron
 # Daily podcast ingest, Opus slicing, daily plan staging, and R2 pruning
-30 6 * * * . ~/.config/french-tutor.env && cd /path/to/language-learning && ./target/release/french-cli sync --max-episodes 2 >> ~/.local/log/french-sync.log 2>&1
+30 6 * * * set -a && . ~/.config/language-learning/secrets.env && set +a && cd /path/to/language-learning && ./target/release/french-cli sync --max-episodes 2 >> ~/.local/log/french-sync.log 2>&1
 
 # Weekly FSRS-6 weight optimization (runs automatically once >= 500 reviews exist)
-0 7 * * 0 . ~/.config/french-tutor.env && cd /path/to/language-learning && ./target/release/french-cli optimize-fsrs >> ~/.local/log/french-fsrs.log 2>&1
+0 7 * * 0 set -a && . ~/.config/language-learning/secrets.env && set +a && cd /path/to/language-learning && ./target/release/french-cli optimize-fsrs >> ~/.local/log/french-fsrs.log 2>&1
 ```
 
-`~/.config/french-tutor.env`:
-```bash
-export FRENCH_API_URL="https://<your-worker>.workers.dev"
-export INGEST_API_KEY="your-production-ingest-key"
-export FRENCH_CACHE_DIR="$HOME/.cache/french-tutor"
+`~/.config/language-learning/secrets.env` (`chmod 600`, systemd-compatible `KEY=VALUE` format):
+```env
+FRENCH_API_URL=https://<your-worker>.workers.dev
+INGEST_API_KEY=your-production-ingest-key
+FRENCH_CACHE_DIR=/home/<user>/.cache/language-learning
 ```

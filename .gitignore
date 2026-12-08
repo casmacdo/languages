@@ -5,6 +5,8 @@ build/
 
 # Local Cloudflare Wrangler state & secrets
 .wrangler/
+wrangler.local.toml
+wrangler.local.jsonc
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
