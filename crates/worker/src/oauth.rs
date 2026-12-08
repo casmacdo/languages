@@ -465,17 +465,17 @@ fn render_authorize_html(
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="dark only" />
-<meta name="theme-color" content="#0f172a" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#f8fafc" />
 <title>Authorize Adaptive French Tutor</title>
 <style>
-  :root {{ color-scheme: dark; }}
-  body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; }}
-  form {{ background: #1e293b; padding: 2rem; border-radius: 12px; width: min(380px, 90vw); box-shadow: 0 10px 30px rgba(0,0,0,.4); }}
+  :root {{ color-scheme: light; }}
+  body {{ font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; display: grid; place-items: center; min-height: 100vh; margin: 0; }}
+  form {{ background: #ffffff; padding: 2rem; border-radius: 12px; border: 1px solid #e2e8f0; width: min(380px, 90vw); box-shadow: 0 10px 30px rgba(15,23,42,.08); }}
   h1 {{ font-size: 1.25rem; margin-top: 0; }}
-  p {{ color: #94a3b8; font-size: .9rem; }}
-  input[type=password] {{ width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; margin: .75rem 0 1rem; }}
-  button {{ width: 100%; padding: .75rem; border: 0; border-radius: 8px; background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer; }}
+  p {{ color: #475569; font-size: .9rem; }}
+  input[type=password] {{ width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; margin: .75rem 0 1rem; }}
+  button {{ width: 100%; padding: .75rem; border: 0; border-radius: 8px; background: #0284c7; color: #ffffff; font-weight: 700; cursor: pointer; }}
 </style>
 </head>
 <body>
@@ -828,7 +828,7 @@ mod tests {
     }
 
     #[test]
-    fn dark_mode_only_policy_enforced_across_html_surfaces() {
+    fn light_mode_only_policy_enforced_across_html_surfaces() {
         let player_html = include_str!("../../../web/index.html");
         let oauth_html = render_authorize_html(
             "Test Client",
@@ -845,17 +845,19 @@ mod tests {
             ("oauth/authorize", oauth_html.as_str()),
         ] {
             assert!(
-                html.contains(r#"content="dark only""#),
-                "{name} must declare <meta name=\"color-scheme\" content=\"dark only\" />"
+                html.contains(r#"content="light only""#),
+                "{name} must declare <meta name=\"color-scheme\" content=\"light only\" />"
             );
             assert!(
-                html.contains("color-scheme: dark"),
-                "{name} must declare CSS color-scheme: dark"
+                html.contains("color-scheme: light"),
+                "{name} must declare CSS color-scheme: light"
             );
             assert!(
-                !html.contains("prefers-color-scheme: light")
-                    && !html.contains("prefers-color-scheme:light"),
-                "{name} must never define light mode media queries"
+                !html.contains("prefers-color-scheme: dark")
+                    && !html.contains("prefers-color-scheme:dark")
+                    && !html.contains(r#"content="dark only""#)
+                    && !html.contains("color-scheme: dark"),
+                "{name} must never define dark mode rules or declarations"
             );
         }
     }

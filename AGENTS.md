@@ -1,12 +1,12 @@
 # Repository Guidelines
 
-## UI & Styling — Dark Mode Only (Non-Negotiable)
+## UI & Styling — Light Mode Only (Non-Negotiable)
 
-- **Never use light mode.** Do not add light themes, light/dark theme toggles, or `@media (prefers-color-scheme: light)` rules anywhere in this repository.
+- **Never use dark mode.** Do not add dark themes, light/dark theme toggles, or `@media (prefers-color-scheme: dark)` rules anywhere in this repository.
 - Every HTML surface (static files in `web/` and any Worker-rendered HTML such as `/oauth/authorize`) **must** declare:
-  - `<meta name="color-scheme" content="dark only" />`
-  - `:root { color-scheme: dark; }`
-- This policy is enforced by unit tests in `crates/worker/src/oauth.rs` (`dark_mode_only_policy_enforced_across_html_surfaces`) and runs in CI on every push and pull request.
+  - `<meta name="color-scheme" content="light only" />`
+  - `:root { color-scheme: light; }`
+- This policy is enforced by unit tests in `crates/worker/src/oauth.rs` (`light_mode_only_policy_enforced_across_html_surfaces`) and runs in CI on every push and pull request.
 
 ## Core Architecture Invariants
 

@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark only" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#f8fafc" />
   <title>Adaptive French Tutor — Shadowing &amp; Game-Tape Player</title>
-  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%230b1120"/><text x="50%25" y="56%25" text-anchor="middle" font-size="34" fill="%2338bdf8" font-family="sans-serif">FR</text></svg>' />
-  <link rel="manifest" href='data:application/manifest+json,{"name":"Adaptive French Tutor","short_name":"French Tutor","start_url":"/player","display":"standalone","background_color":"#0b1120","theme_color":"#0b1120"}' />
+  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23f8fafc" stroke="%23cbd5e1" stroke-width="2"/><text x="50%25" y="56%25" text-anchor="middle" font-size="34" fill="%230284c7" font-family="sans-serif">FR</text></svg>' />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Adaptive French Tutor","short_name":"French Tutor","start_url":"/player","display":"standalone","background_color":"#f8fafc","theme_color":"#f8fafc"}' />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0b1120;
-      --panel: #111a2e;
-      --panel-2: #17233d;
-      --border: #243352;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #f59e0b;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      color-scheme: light;
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #d97706;
+      --green: #15803d;
+      --amber: #b45309;
+      --red: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
@@ -67,6 +67,7 @@
       border-radius: 14px;
       padding: 1rem 1.1rem;
       margin-bottom: 0.9rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
     .queue {
       display: flex;
@@ -86,8 +87,8 @@
     }
     .queue button.active {
       border-color: var(--accent);
-      color: var(--text);
-      background: rgba(56, 189, 248, 0.14);
+      color: #0369a1;
+      background: rgba(2, 132, 199, 0.1);
     }
     .meta-row {
       display: flex;
@@ -124,13 +125,13 @@
     button.btn:hover { border-color: var(--accent); }
     button.btn.primary {
       background: var(--accent);
-      color: #06131f;
+      color: #ffffff;
       border-color: var(--accent);
     }
     button.btn.active {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.2);
-      color: #e0f2fe;
+      background: rgba(2, 132, 199, 0.14);
+      color: #0369a1;
     }
     button.btn.recording {
       background: var(--red);
@@ -188,7 +189,7 @@
       line-height: 1.8;
       padding: 0.9rem;
       border-radius: 10px;
-      background: #0d1629;
+      background: #f8fafc;
       border: 1px solid var(--border);
       transition: filter 0.18s ease;
       cursor: pointer;
@@ -204,8 +205,8 @@
       transition: background 0.08s ease, color 0.08s ease;
     }
     .word.active {
-      background: rgba(56, 189, 248, 0.28);
-      color: #ffffff;
+      background: rgba(2, 132, 199, 0.18);
+      color: #0c4a6e;
     }
     .word.loop-bound {
       outline: 1px solid var(--accent-2);
@@ -245,7 +246,7 @@
       gap: 0.5rem;
     }
     .lane {
-      background: #080e1c;
+      background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 0.4rem 0.55rem;
@@ -276,9 +277,9 @@
       cursor: pointer;
       border: 1px solid transparent;
     }
-    button.outcome.clean { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
-    button.outcome.hint { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
-    button.outcome.missed { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    button.outcome.clean { background: #f0fdf4; color: #166534; border-color: #86efac; }
+    button.outcome.hint { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+    button.outcome.missed { background: #fef2f2; color: #991b1b; border-color: #fca5a5; }
     .status-line {
       font-size: 0.84rem;
       color: var(--muted);
@@ -305,7 +306,7 @@
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(6, 10, 20, 0.92);
+      background: rgba(248, 250, 252, 0.92);
       display: grid;
       place-items: center;
       z-index: 50;
@@ -317,19 +318,20 @@
       border-radius: 14px;
       padding: 1.75rem;
       width: min(360px, 92vw);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
     }
     .login-card h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
     .login-card input {
       width: 100%;
       padding: 0.7rem;
       border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0b1120;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
       color: var(--text);
       margin: 0.75rem 0;
       font-size: 0.95rem;
     }
-    .error-text { color: #fca5a5; font-size: 0.84rem; min-height: 1.2em; }
+    .error-text { color: #dc2626; font-size: 0.84rem; min-height: 1.2em; }
   </style>
 </head>
 <body>
@@ -571,7 +573,7 @@
             state.loopA = 0;
             state.loopB = state.duration;
             syncAbSliders();
-            drawContour($("native-canvas"), state.nativeBuffer, "#38bdf8", "#7dd3fc");
+            drawContour($("native-canvas"), state.nativeBuffer, "#0284c7", "#0369a1");
             $("native-contour-meta").textContent = `${state.duration.toFixed(1)}s decoded`;
           }
         } catch (err) {
@@ -768,9 +770,9 @@
           state.userBuffer = await ctx.decodeAudioData(arrBuf.slice(0));
 
           if (state.nativeBuffer) {
-            drawContour($("native-canvas"), state.nativeBuffer, "#38bdf8", "#7dd3fc");
+            drawContour($("native-canvas"), state.nativeBuffer, "#0284c7", "#0369a1");
           }
-          drawContour($("user-canvas"), state.userBuffer, "#f59e0b", "#fde68a");
+          drawContour($("user-canvas"), state.userBuffer, "#d97706", "#b45309");
           $("user-contour-meta").textContent = `${state.userBuffer.duration.toFixed(1)}s recorded`;
           $("btn-replay-gametape").disabled = false;
           $("gametape-status").textContent = "Playing back-to-back: Native → Your Take…";
