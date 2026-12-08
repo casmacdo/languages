@@ -56,6 +56,9 @@ enum Commands {
         model: String,
         #[arg(long, default_value_t = 8.5)]
         max_gb: f64,
+        /// Optional cap on minutes analyzed from the start of long episodes (preserves exact clip timestamps)
+        #[arg(long)]
+        max_audio_minutes: Option<u64>,
     },
     /// Direct smoke-test command: process an RSS feed URL, audio URL, or local audio file
     ProcessUrl {
@@ -68,6 +71,9 @@ enum Commands {
         model: String,
         #[arg(long, default_value_t = false)]
         no_upload: bool,
+        /// Optional cap on minutes analyzed from the start of long episodes (preserves exact clip timestamps)
+        #[arg(long)]
+        max_audio_minutes: Option<u64>,
     },
     /// Fit FSRS-6 parameters locally via native fsrs-rs when review count >= threshold
     OptimizeFsrs {
@@ -114,6 +120,7 @@ async fn main() -> Result<()> {
             max_episodes,
             model,
             max_gb,
+            max_audio_minutes,
         } => {
             let state = client.get_state().await?;
             let known: HashSet<String> = state.known_guids.iter().cloned().collect();
@@ -152,6 +159,7 @@ async fn main() -> Result<()> {
                         &cli.cache_dir,
                         &cli.analyze_script,
                         &model,
+                        max_audio_minutes,
                     )
                     .await?;
                     info!(
@@ -175,6 +183,7 @@ async fn main() -> Result<()> {
             max_episodes,
             model,
             no_upload,
+            max_audio_minutes,
         } => {
             let items = if no_upload {
                 seed::build_seed_payload(seed::DEFAULT_MARCHES_RSS.to_string()).items
@@ -195,6 +204,7 @@ async fn main() -> Result<()> {
                     &cli.cache_dir,
                     &cli.analyze_script,
                     &model,
+                    max_audio_minutes,
                 )
                 .await?;
                 info!(

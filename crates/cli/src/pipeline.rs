@@ -19,11 +19,59 @@ pub fn source_id_for_guid(guid: &str) -> String {
     format!("src_{}", &hash[..16])
 }
 
-pub fn analysis_cache_path(cache_dir: &Path, guid: &str) -> PathBuf {
+pub fn analysis_cache_path(
+    cache_dir: &Path,
+    guid: &str,
+    max_audio_minutes: Option<u64>,
+) -> PathBuf {
     let hash = blake3::hash(guid.as_bytes()).to_hex().to_string();
+    let suffix = match max_audio_minutes {
+        Some(m) if m > 0 => format!("_first{m}m"),
+        _ => String::new(),
+    };
     cache_dir
         .join("analysis")
-        .join(format!("{}.analysis.json", &hash[..24]))
+        .join(format!("{}{suffix}.analysis.json", &hash[..24]))
+}
+
+async fn maybe_trim_audio(
+    audio_path: &Path,
+    guid: &str,
+    cache_dir: &Path,
+    max_audio_minutes: Option<u64>,
+) -> Result<PathBuf> {
+    let Some(mins) = max_audio_minutes.filter(|&m| m > 0) else {
+        return Ok(audio_path.to_path_buf());
+    };
+    let hash = blake3::hash(guid.as_bytes()).to_hex().to_string();
+    let trimmed = cache_dir
+        .join("audio")
+        .join(format!("{}_first{mins}m.mp3", &hash[..24]));
+    if tokio::fs::try_exists(&trimmed).await.unwrap_or(false)
+        && tokio::fs::metadata(&trimmed)
+            .await
+            .map(|m| m.len())
+            .unwrap_or(0)
+            > 0
+    {
+        return Ok(trimmed);
+    }
+    if let Some(parent) = trimmed.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let secs = (mins * 60).to_string();
+    let status = Command::new("ffmpeg")
+        .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
+        .arg(audio_path)
+        .args(["-t", &secs, "-vn", "-c:a", "libmp3lame", "-q:a", "4"])
+        .arg(&trimmed)
+        .status()
+        .await
+        .context("failed to execute ffmpeg for audio trimming")?;
+    if !status.success() {
+        bail!("ffmpeg exited with status {status} while trimming to {mins}m");
+    }
+    Ok(trimmed)
 }
 
 pub async fn analyze_or_load_cache(
@@ -32,8 +80,9 @@ pub async fn analyze_or_load_cache(
     cache_dir: &Path,
     analyze_script: &Path,
     model: &str,
+    max_audio_minutes: Option<u64>,
 ) -> Result<(AnalysisResult, bool)> {
-    let cache_path = analysis_cache_path(cache_dir, guid);
+    let cache_path = analysis_cache_path(cache_dir, guid, max_audio_minutes);
     if tokio::fs::try_exists(&cache_path).await.unwrap_or(false) {
         let raw = tokio::fs::read_to_string(&cache_path).await?;
         let parsed: AnalysisResult = serde_json::from_str(&raw)
@@ -50,16 +99,17 @@ pub async fn analyze_or_load_cache(
         tokio::fs::create_dir_all(parent).await?;
     }
 
+    let analyze_input = maybe_trim_audio(audio_path, guid, cache_dir, max_audio_minutes).await?;
     info!(
         "Analysis cache MISS; invoking uv run {} {} --model {}",
         analyze_script.display(),
-        audio_path.display(),
+        analyze_input.display(),
         model
     );
     let output = Command::new("uv")
         .arg("run")
         .arg(analyze_script)
-        .arg(audio_path)
+        .arg(&analyze_input)
         .arg("--model")
         .arg(model)
         .output()
@@ -275,9 +325,17 @@ pub async fn process_and_upload_episode(
     cache_dir: &Path,
     analyze_script: &Path,
     model: &str,
+    max_audio_minutes: Option<u64>,
 ) -> Result<ProcessedEpisodeSummary> {
-    let (analysis, cache_hit) =
-        analyze_or_load_cache(audio_path, &episode.guid, cache_dir, analyze_script, model).await?;
+    let (analysis, cache_hit) = analyze_or_load_cache(
+        audio_path,
+        &episode.guid,
+        cache_dir,
+        analyze_script,
+        model,
+        max_audio_minutes,
+    )
+    .await?;
 
     let now = Utc::now();
     let source_id = source_id_for_guid(&episode.guid);

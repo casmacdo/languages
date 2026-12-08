@@ -683,8 +683,9 @@ pub async fn upsert_feed(db: &D1Database, feed: &PodcastFeed) -> Result<()> {
     db.prepare(
         "INSERT INTO podcast_feeds (id, name, rss_url, dialect, enabled, last_polled_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
-         ON CONFLICT(rss_url) DO UPDATE SET \
+         ON CONFLICT(id) DO UPDATE SET \
          name = excluded.name, \
+         rss_url = excluded.rss_url, \
          dialect = excluded.dialect",
     )
     .bind(&[
@@ -883,14 +884,27 @@ pub async fn get_source_by_id(db: &D1Database, source_id: &str) -> Result<Option
     row.map(MediaSource::try_from).transpose()
 }
 
-pub async fn get_recent_clips(db: &D1Database, limit: i64) -> Result<Vec<MediaClip>> {
+pub async fn get_diverse_recent_clips(
+    db: &D1Database,
+    per_source: i64,
+    limit: i64,
+) -> Result<Vec<MediaClip>> {
     let rows: Vec<ClipRow> = db
         .prepare(
             "SELECT id, source_id, start_ms, end_ms, r2_audio_key, byte_size, transcript, \
              word_timestamps_json, wpm, play_count, last_played_at, created_at \
-             FROM media_clips ORDER BY play_count ASC, created_at DESC LIMIT ?1",
+             FROM ( \
+               SELECT *, ROW_NUMBER() OVER ( \
+                 PARTITION BY source_id \
+                 ORDER BY play_count ASC, ABS(wpm - 130.0) ASC, created_at DESC \
+               ) AS rn \
+               FROM media_clips \
+             ) \
+             WHERE rn <= ?1 \
+             ORDER BY rn ASC, created_at DESC \
+             LIMIT ?2",
         )
-        .bind(&[js_i64(limit)])?
+        .bind(&[js_i64(per_source), js_i64(limit)])?
         .all()
         .await?
         .results()?;

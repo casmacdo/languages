@@ -58,10 +58,10 @@ pub async fn handle_player_daily(req: Request, ctx: RouteContext<()>) -> Result<
         }
     }
 
-    // Pad queue up to 6 clips with recent/least-played clips so shadowing sessions have depth
-    if ordered_clips.len() < 6 {
-        for clip in db::get_recent_clips(&db, 10).await? {
-            if ordered_clips.len() >= 6 {
+    // Pad queue up to 12 clips rotating across all ingested sources for topic diversity
+    if ordered_clips.len() < 12 {
+        for clip in db::get_diverse_recent_clips(&db, 3, 16).await? {
+            if ordered_clips.len() >= 12 {
                 break;
             }
             if seen.insert(clip.id.clone()) {
