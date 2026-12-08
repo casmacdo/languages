@@ -1,0 +1,31 @@
+# Build artifacts
+target/
+crates/worker/build/
+build/
+
+# Local Cloudflare Wrangler state & secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+secrets.json
+
+# Local media, analysis cache & audio files
+.french-cache/
+*.opus
+*.mp3
+*.wav
+*.m4a
+*.sqlite*
+*.db
+
+# Python / linter caches
+.ruff_cache/
+ml/__pycache__/
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store

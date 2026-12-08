@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Adaptive French Tutor — Shadowing &amp; Game-Tape Player</title>
+  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%230b1120"/><text x="50%25" y="56%25" text-anchor="middle" font-size="34" fill="%2338bdf8" font-family="sans-serif">FR</text></svg>' />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Adaptive French Tutor","short_name":"French Tutor","start_url":"/player","display":"standalone","background_color":"#0b1120","theme_color":"#0b1120"}' />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111a2e;
+      --panel-2: #17233d;
+      --border: #243352;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    header h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .badge strong { color: var(--text); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.9rem;
+    }
+    .queue {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+    .queue button {
+      flex: 0 0 auto;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .queue button.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .source-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      margin-right: auto;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    button.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.primary {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+    }
+    button.btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.2);
+      color: #e0f2fe;
+    }
+    button.btn.recording {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    .speed-group {
+      display: inline-flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .speed-group button {
+      border: 0;
+      border-radius: 0;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+    }
+    .progress-wrap input[type=range] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .time-label {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-width: 82px;
+      text-align: right;
+    }
+    .ab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+    .ab-row label { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .ab-row input[type=range] { width: 110px; accent-color: var(--accent-2); }
+    .transcript-box {
+      font-size: 1.2rem;
+      line-height: 1.8;
+      padding: 0.9rem;
+      border-radius: 10px;
+      background: #0d1629;
+      border: 1px solid var(--border);
+      transition: filter 0.18s ease;
+      cursor: pointer;
+    }
+    .transcript-box.blurred {
+      filter: blur(7px);
+      user-select: none;
+    }
+    .word {
+      display: inline-block;
+      padding: 0.04rem 0.22rem;
+      border-radius: 6px;
+      transition: background 0.08s ease, color 0.08s ease;
+    }
+    .word.active {
+      background: rgba(56, 189, 248, 0.28);
+      color: #ffffff;
+    }
+    .word.loop-bound {
+      outline: 1px solid var(--accent-2);
+    }
+    .items-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+    }
+    .item-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.28rem 0.55rem;
+      font-size: 0.8rem;
+    }
+    .item-chip .spoken {
+      color: var(--accent-2);
+      margin-left: 0.3rem;
+      font-weight: 600;
+    }
+    .item-chip .en {
+      color: var(--muted);
+      margin-left: 0.35rem;
+    }
+    .gametape-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .canvas-stack {
+      display: grid;
+      gap: 0.5rem;
+    }
+    .lane {
+      background: #080e1c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.4rem 0.55rem;
+    }
+    .lane-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 86px;
+      border-radius: 6px;
+    }
+    .outcome-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+    button.outcome {
+      padding: 0.7rem 0.6rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    button.outcome.clean { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    button.outcome.hint { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    button.outcome.missed { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .status-line {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+      min-height: 1.3em;
+    }
+    .shortcuts {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+    kbd {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.08rem 0.35rem;
+      font-family: ui-monospace, monospace;
+      color: var(--text);
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 20, 0.92);
+      display: grid;
+      place-items: center;
+      z-index: 50;
+    }
+    .overlay.hidden { display: none; }
+    .login-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      width: min(360px, 92vw);
+    }
+    .login-card h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+    .login-card input {
+      width: 100%;
+      padding: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      margin: 0.75rem 0;
+      font-size: 0.95rem;
+    }
+    .error-text { color: #fca5a5; font-size: 0.84rem; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div id="login-overlay" class="overlay hidden">
+    <form id="login-form" class="login-card">
+      <h2>Adaptive French Tutor</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.88rem;">Enter your passphrase to unlock today's shadowing clips.</p>
+      <input id="passphrase-input" type="password" placeholder="Passphrase" autocomplete="current-password" required />
+      <button type="submit" class="btn primary" style="width:100%;">Unlock Player</button>
+      <div id="login-error" class="error-text"></div>
+    </form>
+  </div>
+
+  <div class="app">
+    <header>
+      <h1>Adaptive French Tutor — Shadowing Player</h1>
+      <div style="display:flex;gap:0.45rem;align-items:center;">
+        <span id="dialect-badge" class="badge">fr-QC</span>
+        <span id="plan-date-badge" class="badge">--</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <div id="clip-queue" class="queue"></div>
+    </div>
+
+    <div class="card">
+      <div class="meta-row">
+        <span id="source-title" class="source-title">Loading daily clips…</span>
+        <span id="wpm-badge" class="badge"><strong>--</strong> WPM</span>
+        <span id="plays-badge" class="badge">Plays: <strong>0</strong></span>
+      </div>
+
+      <audio id="native-audio" preload="auto" crossorigin="use-credentials"></audio>
+
+      <div class="controls">
+        <button id="btn-play" class="btn primary">Play (Space)</button>
+        <button id="btn-replay" class="btn">Replay (R)</button>
+        <button id="btn-loop" class="btn">A-B Loop (L)</button>
+        <div class="speed-group" role="group" aria-label="Playback speed">
+          <button class="btn speed-btn" data-rate="0.75">0.75x</button>
+          <button class="btn speed-btn" data-rate="0.9">0.9x</button>
+          <button class="btn speed-btn active" data-rate="1">1.0x</button>
+        </div>
+        <button id="btn-transcript" class="btn">Reveal Transcript (T)</button>
+      </div>
+
+      <div class="progress-wrap">
+        <input id="seek-slider" type="range" min="0" max="1000" value="0" step="1" />
+        <span id="time-label" class="time-label">0.0s / 0.0s</span>
+      </div>
+
+      <div class="ab-row">
+        <span>A-B Bounds (Shift-click words or drag):</span>
+        <label>A: <input id="loop-a" type="range" min="0" max="1000" value="0" /> <span id="loop-a-val">0.0s</span></label>
+        <label>B: <input id="loop-b" type="range" min="0" max="1000" value="1000" /> <span id="loop-b-val">end</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="transcript-box" class="transcript-box blurred" title="Click or press T to toggle blur"></div>
+      <div id="items-strip" class="items-strip"></div>
+    </div>
+
+    <div class="card">
+      <div class="gametape-header">
+        <div>
+          <strong>Game-Tape Shadowing</strong>
+          <span style="color:var(--muted);font-size:0.82rem;margin-left:0.4rem;">Hold V or button to record; release for back-to-back Native → You replay.</span>
+        </div>
+        <div style="display:flex;gap:0.45rem;">
+          <button id="btn-record" class="btn">Hold to Shadow (V)</button>
+          <button id="btn-replay-gametape" class="btn" disabled>Replay Game-Tape</button>
+        </div>
+      </div>
+
+      <div class="canvas-stack">
+        <div class="lane">
+          <div class="lane-label"><span>Native Clip (RMS Envelope + F₀ Pitch Contour)</span><span id="native-contour-meta">--</span></div>
+          <canvas id="native-canvas" width="780" height="86"></canvas>
+        </div>
+        <div class="lane">
+          <div class="lane-label"><span>Your Shadowing Take (RMS Envelope + F₀ Pitch Contour)</span><span id="user-contour-meta">Hold V to record</span></div>
+          <canvas id="user-canvas" width="780" height="86"></canvas>
+        </div>
+      </div>
+      <div id="gametape-status" class="status-line"></div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom:0.55rem;font-size:0.86rem;color:var(--muted);">Log listening comprehension (updates FSRS-6 <code>listening</code> state in D1):</div>
+      <div class="outcome-row">
+        <button id="btn-clean" class="outcome clean">Clean (1)</button>
+        <button id="btn-hint" class="outcome hint">Needed Replay / Hint (2)</button>
+        <button id="btn-missed" class="outcome missed">Missed (3)</button>
+      </div>
+      <div id="outcome-status" class="status-line"></div>
+    </div>
+
+    <div class="shortcuts">
+      <span><kbd>Space</kbd> Play/Pause</span>
+      <span><kbd>R</kbd> Replay</span>
+      <span><kbd>L</kbd> A-B Loop</span>
+      <span><kbd>[</kbd>/<kbd>]</kbd> Speed</span>
+      <span><kbd>T</kbd> Transcript</span>
+      <span><kbd>V</kbd> Hold to Shadow</span>
+      <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Log Outcome</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SPEEDS = [0.75, 0.9, 1.0];
+      const state = {
+        token: new URLSearchParams(location.search).get("token") || sessionStorage.getItem("french_token") || "",
+        clips: [],
+        index: 0,
+        rateIdx: 2,
+        loopEnabled: false,
+        loopA: 0,
+        loopB: 0,
+        duration: 0,
+        revealed: false,
+        nativeBuffer: null,
+        userBuffer: null,
+        userBlobUrl: null,
+        mediaRecorder: null,
+        mediaStream: null,
+        recChunks: [],
+        isRecording: false,
+        audioCtx: null,
+      };
+      if (state.token) sessionStorage.setItem("french_token", state.token);
+
+      const $ = (id) => document.getElementById(id);
+      const audio = $("native-audio");
+      const loginOverlay = $("login-overlay");
+
+      function authHeaders(extra = {}) {
+        const h = { ...extra };
+        if (state.token) h["Authorization"] = `Bearer ${state.token}`;
+        return h;
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, {
+          credentials: "same-origin",
+          ...opts,
+          headers: authHeaders(opts.headers || {}),
+        });
+        if (res.status === 401) {
+          loginOverlay.classList.remove("hidden");
+          $("passphrase-input").focus();
+          throw new Error("unauthorized");
+        }
+        return res;
+      }
+
+      function getAudioContext() {
+        if (!state.audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new Ctx();
+        }
+        if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+        return state.audioCtx;
+      }
+
+      async function loadDaily() {
+        try {
+          const res = await apiFetch("/api/player/daily");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          loginOverlay.classList.add("hidden");
+          $("dialect-badge").textContent = data.target_dialect || "fr-QC";
+          $("plan-date-badge").textContent = data.plan_date || "--";
+          state.clips = data.clips || [];
+          renderQueue();
+          if (state.clips.length > 0) {
+            await selectClip(0);
+          } else {
+            $("source-title").textContent = "No clips ingested yet. Run `french-cli sync`.";
+          }
+        } catch (err) {
+          if (err.message !== "unauthorized") {
+            $("outcome-status").textContent = `Failed to load clips: ${err.message}`;
+          }
+        }
+      }
+
+      function renderQueue() {
+        const q = $("clip-queue");
+        q.innerHTML = "";
+        state.clips.forEach((c, idx) => {
+          const btn = document.createElement("button");
+          btn.textContent = `Clip ${idx + 1} · ${Math.round(c.wpm)} WPM`;
+          if (idx === state.index) btn.classList.add("active");
+          btn.addEventListener("click", () => selectClip(idx));
+          q.appendChild(btn);
+        });
+      }
+
+      async function selectClip(idx) {
+        state.index = idx;
+        renderQueue();
+        const clip = state.clips[idx];
+        if (!clip) return;
+
+        $("source-title").textContent = clip.source_title;
+        $("wpm-badge").innerHTML = `<strong>${Math.round(clip.wpm)}</strong> WPM`;
+        $("plays-badge").innerHTML = `Plays: <strong>${clip.play_count}</strong>`;
+        $("outcome-status").textContent = "";
+        $("gametape-status").textContent = "";
+        $("user-contour-meta").textContent = "Hold V to record";
+        $("btn-replay-gametape").disabled = true;
+        state.userBuffer = null;
+        clearCanvas($("user-canvas"));
+
+        state.revealed = false;
+        $("transcript-box").classList.add("blurred");
+        $("btn-transcript").textContent = "Reveal Transcript (T)";
+        renderTranscript(clip);
+        renderTargetItems(clip);
+
+        const audioUrl = state.token
+          ? `${clip.audio_url}?token=${encodeURIComponent(state.token)}`
+          : clip.audio_url;
+        audio.src = audioUrl;
+        audio.playbackRate = SPEEDS[state.rateIdx];
+        audio.load();
+
+        // Pre-fetch & decode native clip for instant Game-Tape contour overlay
+        try {
+          const resp = await apiFetch(clip.audio_url);
+          if (resp.ok) {
+            const arrBuf = await resp.arrayBuffer();
+            const ctx = getAudioContext();
+            state.nativeBuffer = await ctx.decodeAudioData(arrBuf.slice(0));
+            state.duration = state.nativeBuffer.duration;
+            state.loopA = 0;
+            state.loopB = state.duration;
+            syncAbSliders();
+            drawContour($("native-canvas"), state.nativeBuffer, "#38bdf8", "#7dd3fc");
+            $("native-contour-meta").textContent = `${state.duration.toFixed(1)}s decoded`;
+          }
+        } catch (err) {
+          $("native-contour-meta").textContent = `Decode pending (${err.message})`;
+        }
+      }
+
+      function renderTranscript(clip) {
+        const box = $("transcript-box");
+        box.innerHTML = "";
+        const words = clip.word_timestamps || [];
+        if (words.length === 0) {
+          box.textContent = clip.transcript;
+          return;
+        }
+        const offset = words[0].start_ms >= clip.start_ms && clip.start_ms > 0 ? clip.start_ms : 0;
+        words.forEach((w, i) => {
+          const startMs = Math.max(0, w.start_ms - offset);
+          const endMs = Math.max(startMs + 20, w.end_ms - offset);
+          const span = document.createElement("span");
+          span.className = "word";
+          span.textContent = w.word;
+          span.dataset.startMs = String(startMs);
+          span.dataset.endMs = String(endMs);
+          span.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sec = startMs / 1000;
+            if (e.shiftKey) {
+              if (!state.loopEnabled || sec < state.loopA) {
+                state.loopA = sec;
+              } else {
+                state.loopB = Math.max(sec + 0.3, endMs / 1000);
+                state.loopEnabled = true;
+                $("btn-loop").classList.add("active");
+              }
+              syncAbSliders();
+            } else {
+              audio.currentTime = sec;
+              if (audio.paused) audio.play().catch(() => {});
+            }
+          });
+          box.appendChild(span);
+          if (i < words.length - 1) box.appendChild(document.createTextNode(" "));
+        });
+      }
+
+      function renderTargetItems(clip) {
+        const strip = $("items-strip");
+        strip.innerHTML = "";
+        (clip.target_items || []).forEach((it) => {
+          const chip = document.createElement("span");
+          chip.className = "item-chip";
+          const spoken = it.spoken_form ? `<span class="spoken">(${escapeHtml(it.spoken_form)})</span>` : "";
+          chip.innerHTML = `<strong>${escapeHtml(it.french)}</strong>${spoken}<span class="en">${escapeHtml(it.english)}</span>`;
+          strip.appendChild(chip);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function syncAbSliders() {
+        const dur = state.duration || audio.duration || 1;
+        $("loop-a").value = String(Math.round((state.loopA / dur) * 1000));
+        $("loop-b").value = String(Math.round((state.loopB / dur) * 1000));
+        $("loop-a-val").textContent = `${state.loopA.toFixed(1)}s`;
+        $("loop-b-val").textContent = `${state.loopB.toFixed(1)}s`;
+      }
+
+      function togglePlay() {
+        if (audio.paused) {
+          if (state.loopEnabled && (audio.currentTime < state.loopA || audio.currentTime >= state.loopB)) {
+            audio.currentTime = state.loopA;
+          }
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+      }
+
+      function replayClip() {
+        audio.currentTime = state.loopEnabled ? state.loopA : 0;
+        audio.play().catch(() => {});
+      }
+
+      function toggleLoop() {
+        state.loopEnabled = !state.loopEnabled;
+        $("btn-loop").classList.toggle("active", state.loopEnabled);
+        if (state.loopEnabled && state.loopB <= state.loopA) {
+          state.loopA = 0;
+          state.loopB = state.duration || audio.duration || 10;
+          syncAbSliders();
+        }
+      }
+
+      function setSpeedIndex(idx) {
+        state.rateIdx = Math.max(0, Math.min(SPEEDS.length - 1, idx));
+        const rate = SPEEDS[state.rateIdx];
+        audio.playbackRate = rate;
+        document.querySelectorAll(".speed-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.rate) === rate);
+        });
+      }
+
+      function toggleTranscript() {
+        state.revealed = !state.revealed;
+        $("transcript-box").classList.toggle("blurred", !state.revealed);
+        $("btn-transcript").textContent = state.revealed ? "Hide Transcript (T)" : "Reveal Transcript (T)";
+      }
+
+      // Synced word highlight & A-B loop enforcement via requestAnimationFrame
+      function tick() {
+        const dur = audio.duration || state.duration || 0;
+        if (dur > 0 && isFinite(dur)) {
+          if (state.duration === 0) {
+            state.duration = dur;
+            state.loopB = dur;
+            syncAbSliders();
+          }
+          if (state.loopEnabled && !audio.paused && audio.currentTime >= state.loopB) {
+            audio.currentTime = state.loopA;
+          }
+          $("seek-slider").value = String(Math.round((audio.currentTime / dur) * 1000));
+          $("time-label").textContent = `${audio.currentTime.toFixed(1)}s / ${dur.toFixed(1)}s`;
+          const curMs = audio.currentTime * 1000;
+          document.querySelectorAll("#transcript-box .word").forEach((el) => {
+            const st = Number(el.dataset.startMs);
+            const en = Number(el.dataset.endMs);
+            el.classList.toggle("active", curMs >= st && curMs <= en);
+          });
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      audio.addEventListener("play", () => { $("btn-play").textContent = "Pause (Space)"; });
+      audio.addEventListener("pause", () => { $("btn-play").textContent = "Play (Space)"; });
+
+      // --- Zero-ML Game-Tape: MediaRecorder + Back-to-Back Playback + Web Audio Contours ---
+
+      async function startRecording() {
+        if (state.isRecording) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          $("gametape-status").textContent = "MediaRecorder is not supported in this browser.";
+          return;
+        }
+        try {
+          audio.pause();
+          state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.recChunks = [];
+          const mr = new MediaRecorder(state.mediaStream);
+          state.mediaRecorder = mr;
+          state.isRecording = true;
+          $("btn-record").classList.add("recording");
+          $("btn-record").textContent = "Recording… Release to Compare";
+          $("gametape-status").textContent = "Recording shadowing take…";
+
+          mr.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) state.recChunks.push(ev.data);
+          };
+          mr.onstop = handleRecordingStopped;
+          mr.start();
+        } catch (err) {
+          state.isRecording = false;
+          $("btn-record").classList.remove("recording");
+          $("btn-record").textContent = "Hold to Shadow (V)";
+          $("gametape-status").textContent = `Microphone error: ${err.message}`;
+        }
+      }
+
+      function stopRecording() {
+        if (!state.isRecording || !state.mediaRecorder) return;
+        state.isRecording = false;
+        $("btn-record").classList.remove("recording");
+        $("btn-record").textContent = "Hold to Shadow (V)";
+        if (state.mediaRecorder.state !== "inactive") {
+          state.mediaRecorder.stop();
+        }
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach((t) => t.stop());
+          state.mediaStream = null;
+        }
+      }
+
+      async function handleRecordingStopped() {
+        try {
+          const blob = new Blob(state.recChunks, { type: state.mediaRecorder?.mimeType || "audio/webm" });
+          if (state.userBlobUrl) URL.revokeObjectURL(state.userBlobUrl);
+          state.userBlobUrl = URL.createObjectURL(blob);
+
+          const arrBuf = await blob.arrayBuffer();
+          const ctx = getAudioContext();
+          state.userBuffer = await ctx.decodeAudioData(arrBuf.slice(0));
+
+          if (state.nativeBuffer) {
+            drawContour($("native-canvas"), state.nativeBuffer, "#38bdf8", "#7dd3fc");
+          }
+          drawContour($("user-canvas"), state.userBuffer, "#f59e0b", "#fde68a");
+          $("user-contour-meta").textContent = `${state.userBuffer.duration.toFixed(1)}s recorded`;
+          $("btn-replay-gametape").disabled = false;
+          $("gametape-status").textContent = "Playing back-to-back: Native → Your Take…";
+          await playBackToBack();
+        } catch (err) {
+          $("gametape-status").textContent = `Failed to decode recording: ${err.message}`;
+        }
+      }
+
+      async function playBackToBack() {
+        if (!state.nativeBuffer || !state.userBuffer) return;
+        const ctx = getAudioContext();
+        const now = ctx.currentTime + 0.05;
+        const rate = SPEEDS[state.rateIdx];
+
+        const nativeSrc = ctx.createBufferSource();
+        nativeSrc.buffer = state.nativeBuffer;
+        nativeSrc.playbackRate.value = rate;
+        nativeSrc.connect(ctx.destination);
+        nativeSrc.start(now);
+
+        const userStart = now + (state.nativeBuffer.duration / rate) + 0.25;
+        const userSrc = ctx.createBufferSource();
+        userSrc.buffer = state.userBuffer;
+        userSrc.connect(ctx.destination);
+        userSrc.start(userStart);
+
+        userSrc.onended = () => {
+          $("gametape-status").textContent = "Game-tape complete. Press Replay Game-Tape or hold V again.";
+        };
+      }
+
+      function clearCanvas(canvas) {
+        const g = canvas.getContext("2d");
+        g.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Compute RMS volume envelope + normalized autocorrelation pitch (F0 75-380 Hz)
+      function extractContours(audioBuffer, numFrames = 140) {
+        const samples = audioBuffer.getChannelData(0);
+        const sr = audioBuffer.sampleRate;
+        const frameSize = Math.min(Math.floor(sr * 0.03), samples.length);
+        const hop = Math.max(1, Math.floor((samples.length - frameSize) / Math.max(1, numFrames - 1)));
+        const minLag = Math.floor(sr / 380);
+        const maxLag = Math.min(Math.floor(sr / 75), frameSize - 1);
+
+        const rmsVals = [];
+        const f0Vals = [];
+        let maxRms = 1e-6;
+
+        for (let i = 0; i < numFrames; i++) {
+          const offset = Math.min(i * hop, Math.max(0, samples.length - frameSize));
+          let energy = 0;
+          for (let j = 0; j < frameSize; j++) {
+            const v = samples[offset + j];
+            energy += v * v;
+          }
+          const rms = Math.sqrt(energy / Math.max(1, frameSize));
+          rmsVals.push(rms);
+          if (rms > maxRms) maxRms = rms;
+
+          if (rms < 0.012 || maxLag <= minLag) {
+            f0Vals.push(null);
+            continue;
+          }
+
+          let bestLag = -1;
+          let bestCorr = 0.35;
+          for (let lag = minLag; lag <= maxLag; lag += 2) {
+            let num = 0;
+            let denA = 0;
+            let denB = 0;
+            const limit = frameSize - lag;
+            for (let j = 0; j < limit; j += 2) {
+              const a = samples[offset + j];
+              const b = samples[offset + j + lag];
+              num += a * b;
+              denA += a * a;
+              denB += b * b;
+            }
+            const corr = num / (Math.sqrt(denA * denB) + 1e-9);
+            if (corr > bestCorr) {
+              bestCorr = corr;
+              bestLag = lag;
+            }
+          }
+          f0Vals.push(bestLag > 0 ? sr / bestLag : null);
+        }
+
+        return { rmsVals: rmsVals.map((v) => v / maxRms), f0Vals };
+      }
+
+      function drawContour(canvas, audioBuffer, envColor, pitchColor) {
+        const g = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        g.clearRect(0, 0, w, h);
+
+        const { rmsVals, f0Vals } = extractContours(audioBuffer, 150);
+        const stepX = w / rmsVals.length;
+
+        // Draw RMS volume envelope bars
+        g.fillStyle = envColor;
+        g.globalAlpha = 0.32;
+        rmsVals.forEach((v, i) => {
+          const barH = Math.max(2, v * (h * 0.78));
+          const x = i * stepX;
+          g.fillRect(x, h - barH, Math.max(2, stepX - 1), barH);
+        });
+
+        // Draw pitch contour curve (log-scaled 75-380 Hz)
+        g.globalAlpha = 1.0;
+        g.strokeStyle = pitchColor;
+        g.lineWidth = 2.2;
+        g.beginPath();
+        let penDown = false;
+        const logMin = Math.log(75);
+        const logMax = Math.log(380);
+        f0Vals.forEach((f0, i) => {
+          if (f0 == null) {
+            penDown = false;
+            return;
+          }
+          const norm = Math.max(0, Math.min(1, (Math.log(f0) - logMin) / (logMax - logMin)));
+          const x = i * stepX + stepX / 2;
+          const y = h - 8 - norm * (h - 18);
+          if (!penDown) {
+            g.moveTo(x, y);
+            penDown = true;
+          } else {
+            g.lineTo(x, y);
+          }
+        });
+        g.stroke();
+      }
+
+      // --- Listening Outcome Logging ---
+
+      async function logOutcome(result) {
+        const clip = state.clips[state.index];
+        if (!clip) return;
+        $("outcome-status").textContent = "Saving listening outcome…";
+        try {
+          const res = await apiFetch("/api/player/outcome", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clip_id: clip.clip_id, result }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          clip.play_count = data.play_count;
+          $("plays-badge").innerHTML = `Plays: <strong>${data.play_count}</strong>`;
+          const count = (data.updated_items || []).length;
+          const firstIvl = count > 0 ? `${data.updated_items[0].interval_days.toFixed(1)}d` : "n/a";
+          $("outcome-status").textContent = `Logged '${result}' (grade ${data.computed_grade}) · Updated ${count} listening items (next ~${firstIvl}).`;
+        } catch (err) {
+          if (err.message !== "unauthorized") {
+            $("outcome-status").textContent = `Error logging outcome: ${err.message}`;
+          }
+        }
+      }
+
+      // --- Event Wiring ---
+
+      $("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        $("login-error").textContent = "";
+        const passphrase = $("passphrase-input").value;
+        try {
+          const res = await fetch("/api/player/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ passphrase }),
+          });
+          if (!res.ok) {
+            $("login-error").textContent = "Invalid passphrase.";
+            return;
+          }
+          const data = await res.json();
+          if (data.token) {
+            state.token = data.token;
+            sessionStorage.setItem("french_token", data.token);
+          }
+          $("passphrase-input").value = "";
+          await loadDaily();
+        } catch (err) {
+          $("login-error").textContent = `Login failed: ${err.message}`;
+        }
+      });
+
+      $("btn-play").addEventListener("click", togglePlay);
+      $("btn-replay").addEventListener("click", replayClip);
+      $("btn-loop").addEventListener("click", toggleLoop);
+      $("btn-transcript").addEventListener("click", toggleTranscript);
+      $("transcript-box").addEventListener("click", toggleTranscript);
+      $("btn-replay-gametape").addEventListener("click", playBackToBack);
+
+      document.querySelectorAll(".speed-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = SPEEDS.indexOf(Number(btn.dataset.rate));
+          if (idx >= 0) setSpeedIndex(idx);
+        });
+      });
+
+      $("seek-slider").addEventListener("input", (e) => {
+        const dur = audio.duration || state.duration || 0;
+        if (dur > 0) audio.currentTime = (Number(e.target.value) / 1000) * dur;
+      });
+      $("loop-a").addEventListener("input", (e) => {
+        const dur = audio.duration || state.duration || 1;
+        state.loopA = Math.min(state.loopB - 0.1, (Number(e.target.value) / 1000) * dur);
+        syncAbSliders();
+      });
+      $("loop-b").addEventListener("input", (e) => {
+        const dur = audio.duration || state.duration || 1;
+        state.loopB = Math.max(state.loopA + 0.1, (Number(e.target.value) / 1000) * dur);
+        syncAbSliders();
+      });
+
+      const recBtn = $("btn-record");
+      recBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); startRecording(); });
+      recBtn.addEventListener("pointerup", () => stopRecording());
+      recBtn.addEventListener("pointercancel", () => stopRecording());
+      recBtn.addEventListener("pointerleave", () => { if (state.isRecording) stopRecording(); });
+
+      $("btn-clean").addEventListener("click", () => logOutcome("clean"));
+      $("btn-hint").addEventListener("click", () => logOutcome("hint_or_replay"));
+      $("btn-missed").addEventListener("click", () => logOutcome("missed"));
+
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+        else if (e.key === "r" || e.key === "R") { e.preventDefault(); replayClip(); }
+        else if (e.key === "l" || e.key === "L") { e.preventDefault(); toggleLoop(); }
+        else if (e.key === "[") { e.preventDefault(); setSpeedIndex(state.rateIdx - 1); }
+        else if (e.key === "]") { e.preventDefault(); setSpeedIndex(state.rateIdx + 1); }
+        else if (e.key === "t" || e.key === "T") { e.preventDefault(); toggleTranscript(); }
+        else if ((e.key === "v" || e.key === "V") && !e.repeat) { e.preventDefault(); startRecording(); }
+        else if (e.key === "1") { logOutcome("clean"); }
+        else if (e.key === "2") { logOutcome("hint_or_replay"); }
+        else if (e.key === "3") { logOutcome("missed"); }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "v" || e.key === "V") { stopRecording(); }
+      });
+
+      loadDaily();
+    })();
+  </script>
+</body>
+</html>
