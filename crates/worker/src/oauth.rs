@@ -437,14 +437,39 @@ pub async fn handle_authorize_get(req: Request, ctx: RouteContext<()>) -> Result
     }
 
     let client_label = escape_html(client.client_name.as_deref().unwrap_or(client_id));
-    let html = format!(
-        r#"<!doctype html>
+    let html = render_authorize_html(
+        &client_label,
+        client_id,
+        redirect_uri,
+        code_challenge,
+        state,
+        scope,
+        resource,
+    );
+    Response::from_html(html)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_authorize_html(
+    client_label: &str,
+    client_id: &str,
+    redirect_uri: &str,
+    code_challenge: &str,
+    state: &str,
+    scope: &str,
+    resource: &str,
+) -> String {
+    format!(
+        r##"<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark only" />
+<meta name="theme-color" content="#0f172a" />
 <title>Authorize Adaptive French Tutor</title>
 <style>
+  :root {{ color-scheme: dark; }}
   body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; }}
   form {{ background: #1e293b; padding: 2rem; border-radius: 12px; width: min(380px, 90vw); box-shadow: 0 10px 30px rgba(0,0,0,.4); }}
   h1 {{ font-size: 1.25rem; margin-top: 0; }}
@@ -469,15 +494,14 @@ pub async fn handle_authorize_get(req: Request, ctx: RouteContext<()>) -> Result
     <button type="submit">Approve &amp; Continue</button>
   </form>
 </body>
-</html>"#,
+</html>"##,
         escape_html(client_id),
         escape_html(redirect_uri),
         escape_html(code_challenge),
         escape_html(state),
         escape_html(scope),
         escape_html(resource),
-    );
-    Response::from_html(html)
+    )
 }
 
 pub async fn handle_authorize_post(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
@@ -801,5 +825,38 @@ mod tests {
             escape_html(r#"<script>"a"&'b'</script>"#),
             "&lt;script&gt;&quot;a&quot;&amp;&#x27;b&#x27;&lt;/script&gt;"
         );
+    }
+
+    #[test]
+    fn dark_mode_only_policy_enforced_across_html_surfaces() {
+        let player_html = include_str!("../../../web/index.html");
+        let oauth_html = render_authorize_html(
+            "Test Client",
+            "client_1",
+            "http://localhost/cb",
+            "challenge",
+            "state",
+            "mcp:tools",
+            "",
+        );
+
+        for (name, html) in [
+            ("web/index.html", player_html),
+            ("oauth/authorize", oauth_html.as_str()),
+        ] {
+            assert!(
+                html.contains(r#"content="dark only""#),
+                "{name} must declare <meta name=\"color-scheme\" content=\"dark only\" />"
+            );
+            assert!(
+                html.contains("color-scheme: dark"),
+                "{name} must declare CSS color-scheme: dark"
+            );
+            assert!(
+                !html.contains("prefers-color-scheme: light")
+                    && !html.contains("prefers-color-scheme:light"),
+                "{name} must never define light mode media queries"
+            );
+        }
     }
 }
