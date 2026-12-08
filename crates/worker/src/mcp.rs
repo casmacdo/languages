@@ -128,7 +128,7 @@ pub async fn handle_mcp_post(mut req: Request, ctx: RouteContext<()>) -> Result<
                         "tools": { "listChanged": false }
                     },
                     "serverInfo": {
-                        "name": "language-learning",
+                        "name": "languages",
                         "version": "0.1.0"
                     }
                 }),

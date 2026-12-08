@@ -1,4 +1,4 @@
--- Language Learning initial D1 schema
+-- Languages initial D1 schema
 
 CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY,
